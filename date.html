@@ -7,13 +7,14 @@
 <style>
   * { box-sizing: border-box; }
   body {
+  
     margin: 0;
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: Georgia, 'Times New Roman', serif;
-    background: linear-gradient(135deg, #f3759b, #fff0f5, #ffe9f0);
+    background: linear-gradient(135deg, #6b1f47, #9c3468, #c54b8c);
     position: relative;
     overflow: hidden;
   }
@@ -74,6 +75,32 @@
     font-size: 1em;
     cursor: pointer;
     font-family: inherit;
+  }
+
+  #musicBtn {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    background: #fff;
+    color: #c94f7c;
+    border: 1px solid #f2c2d4;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    font-size: 1.2em;
+    cursor: pointer;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(200, 80, 130, 0.2);
+    transition: transform 0.15s ease;
+  }
+  #musicBtn:active { transform: scale(0.92); }
+  #musicBtn.playing { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
   }
 
   .section-label {
@@ -201,7 +228,9 @@
 </head>
 <body>
 
+<button id="musicBtn" title="Play music">🎵</button>
 <button id="noBtn">NO 😅</button>
+<audio id="bgMusic" src="song.mp3" loop preload="auto"></audio>
 
 <!-- Screen 1: The Question -->
 <div class="card active" id="screen1">
@@ -231,12 +260,12 @@
 <div class="card" id="screen3">
   <h1>What are we feeling? 🍽️✨</h1>
   <div class="food-grid" id="foodGrid">
+    <div class="food-option" data-food="Momo 🥟"><span class="emoji">🥟</span>Momo</div>
+    <div class="food-option" data-food="Velpuri 🍢"><span class="emoji">🍢</span>Velpuri</div>
+    <div class="food-option" data-food="Chawmin 🍜"><span class="emoji">🍜</span>Chawmin</div>
     <div class="food-option" data-food="Pizza 🍕"><span class="emoji">🍕</span>Pizza</div>
-    <div class="food-option" data-food="Sushi 🍣"><span class="emoji">🍣</span>Sushi</div>
-    <div class="food-option" data-food="Burgers 🍔"><span class="emoji">🍔</span>Burgers</div>
     <div class="food-option" data-food="Pasta 🍝"><span class="emoji">🍝</span>Pasta</div>
-    <div class="food-option" data-food="Tacos 🌮"><span class="emoji">🌮</span>Tacos</div>
-    <div class="food-option" data-food="Ramen 🍜"><span class="emoji">🍜</span>Ramen</div>
+    <div class="food-option" data-food="Burger 🍔"><span class="emoji">🍔</span>Burger</div>
   </div>
   <button class="btn btn-yes" id="nextBtn" onclick="goToSummary()" style="opacity:0.5; pointer-events:none;">Next 💕</button>
 </div>
@@ -402,6 +431,49 @@
       setTimeout(() => piece.remove(), 6000);
     }
   }
+
+  // ---- Background music (your uploaded song) ----
+  const bgMusic = document.getElementById('bgMusic');
+  const musicBtn = document.getElementById('musicBtn');
+  let musicPlaying = false;
+
+  function setPlayingUI(isPlaying) {
+    musicPlaying = isPlaying;
+    musicBtn.textContent = isPlaying ? '⏸' : '🎵';
+    musicBtn.classList.toggle('playing', isPlaying);
+    musicBtn.title = isPlaying ? 'Pause music' : 'Play music';
+  }
+
+  musicBtn.addEventListener('click', () => {
+    if (musicPlaying) {
+      bgMusic.pause();
+      setPlayingUI(false);
+    } else {
+      bgMusic.play().then(() => setPlayingUI(true)).catch(() => setPlayingUI(false));
+    }
+  });
+
+  // Try to autoplay as soon as the page loads. Most browsers block audio
+  // with sound until the user has interacted with the page at least once,
+  // so if the direct attempt is blocked, we fall back to starting the
+  // music on the very first tap/click/keypress anywhere on the page.
+  function attemptAutoplay() {
+    bgMusic.play().then(() => {
+      setPlayingUI(true);
+    }).catch(() => {
+      setPlayingUI(false);
+      const startOnFirstInteraction = () => {
+        bgMusic.play().then(() => setPlayingUI(true)).catch(() => {});
+        document.removeEventListener('click', startOnFirstInteraction);
+        document.removeEventListener('touchstart', startOnFirstInteraction);
+        document.removeEventListener('keydown', startOnFirstInteraction);
+      };
+      document.addEventListener('click', startOnFirstInteraction, { once: true });
+      document.addEventListener('touchstart', startOnFirstInteraction, { once: true });
+      document.addEventListener('keydown', startOnFirstInteraction, { once: true });
+    });
+  }
+  window.addEventListener('load', attemptAutoplay);
 </script>
 
 </body>
