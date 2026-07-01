@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Will you go on a date with me?</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: Georgia, 'Times New Roman', serif;
+    background: linear-gradient(135deg, #ffe4ec, #fff0f5, #ffe9f0);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 22px;
+    padding: 40px 36px;
+    box-shadow: 0 10px 40px rgba(200, 80, 130, 0.25);
+    text-align: center;
+    max-width: 380px;
+    width: 90%;
+    display: none;
+    animation: fadeIn 0.5s ease;
+  }
+  .card.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  h1 {
+    color: #c94f7c;
+    font-size: 1.7em;
+    margin-bottom: 30px;
+    line-height: 1.3;
+  }
+
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 30px;
+    font-size: 1.1em;
+    font-family: inherit;
+    cursor: pointer;
+    margin: 10px 0;
+    transition: transform 0.15s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-yes {
+    background: #c94f7c;
+    color: white;
+    font-weight: bold;
+  }
+  .btn-yes:hover { background: #b53d68; }
+
+  #noBtn {
+    position: fixed;
+    background: #f2f2f2;
+    color: #555;
+    border: none;
+    padding: 10px 22px;
+    border-radius: 30px;
+    font-size: 1em;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .section-label {
+    text-align: left;
+    color: #a85275;
+    font-weight: bold;
+    margin: 18px 0 8px;
+    font-size: 0.95em;
+  }
+
+  /* Calendar */
+  .calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .calendar-header button {
+    background: none;
+    border: none;
+    font-size: 1.2em;
+    cursor: pointer;
+    color: #c94f7c;
+  }
+  .calendar-header span { font-weight: bold; color: #333; }
+
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+    border: 1px solid #eee;
+    border-radius: 12px;
+    padding: 12px 8px;
+  }
+  .calendar-grid .dow {
+    font-size: 0.8em;
+    color: #999;
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+  .day {
+    padding: 8px 0;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.9em;
+    color: #444;
+  }
+  .day.empty { visibility: hidden; }
+  .day:hover:not(.empty) { background: #ffe4ec; }
+  .day.selected { background: #c94f7c; color: white; font-weight: bold; }
+
+  .time-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 10px 0 20px;
+  }
+  .time-slot {
+    padding: 10px 4px;
+    border: 1px solid #ddd;
+    border-radius: 20px;
+    background: white;
+    cursor: pointer;
+    font-size: 0.85em;
+    font-family: inherit;
+  }
+  .time-slot.selected { background: #c94f7c; color: white; border-color: #c94f7c; }
+
+  /* Food grid */
+  .food-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .food-option {
+    border: 1px solid #ddd;
+    border-radius: 14px;
+    padding: 18px 8px;
+    cursor: pointer;
+    font-size: 0.95em;
+    color: #444;
+  }
+  .food-option .emoji { font-size: 1.8em; display: block; margin-bottom: 6px; }
+  .food-option.selected { border-color: #c94f7c; background: #fff0f5; font-weight: bold; }
+
+  /* Final card */
+  .summary-box {
+    background: #fdf3f6;
+    border-radius: 14px;
+    padding: 16px;
+    text-align: left;
+    margin: 20px 0;
+    font-size: 1.05em;
+    color: #333;
+  }
+  .summary-box div { margin: 8px 0; }
+
+  .footnote {
+    font-size: 0.8em;
+    color: #999;
+    font-style: italic;
+    margin-top: 18px;
+  }
+
+  #confetti-container {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 5;
+  }
+  .confetti-piece {
+    position: absolute;
+    top: -10px;
+    border-radius: 2px;
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(360deg); opacity: 0.8; }
+  }
+</style>
+</head>
+<body>
+
+<button id="noBtn">NO 😅</button>
+
+<!-- Screen 1: The Question -->
+<div class="card active" id="screen1">
+  <h1>🌸 Will you go on a date with me? 🌸</h1>
+  <button class="btn btn-yes" onclick="goTo('screen2')">YES ♥</button>
+</div>
+
+<!-- Screen 2: Pick day + time -->
+<div class="card" id="screen2">
+  <h1>So... when are you free? 🗓️🐾</h1>
+
+  <div class="section-label">Pick a day</div>
+  <div class="calendar-header">
+    <button onclick="changeMonth(-1)">&#8249;</button>
+    <span id="monthLabel"></span>
+    <button onclick="changeMonth(1)">&#8250;</button>
+  </div>
+  <div class="calendar-grid" id="calendarGrid"></div>
+
+  <div class="section-label">What time?</div>
+  <div class="time-grid" id="timeGrid"></div>
+
+  <button class="btn btn-yes" onclick="confirmDate()">Set the date ❤</button>
+</div>
+
+<!-- Screen 3: Food -->
+<div class="card" id="screen3">
+  <h1>What are we feeling? 🍽️✨</h1>
+  <div class="food-grid" id="foodGrid">
+    <div class="food-option" data-food="Pizza 🍕"><span class="emoji">🍕</span>Pizza</div>
+    <div class="food-option" data-food="Sushi 🍣"><span class="emoji">🍣</span>Sushi</div>
+    <div class="food-option" data-food="Burgers 🍔"><span class="emoji">🍔</span>Burgers</div>
+    <div class="food-option" data-food="Pasta 🍝"><span class="emoji">🍝</span>Pasta</div>
+    <div class="food-option" data-food="Tacos 🌮"><span class="emoji">🌮</span>Tacos</div>
+    <div class="food-option" data-food="Ramen 🍜"><span class="emoji">🍜</span>Ramen</div>
+  </div>
+  <button class="btn btn-yes" id="nextBtn" onclick="goToSummary()" style="opacity:0.5; pointer-events:none;">Next 💕</button>
+</div>
+
+<!-- Screen 4: Confirmation -->
+<div class="card" id="screen4">
+  <h1 style="color:#c94f7c;">YAY!! 💕</h1>
+  <div class="summary-box">
+    <div>📅 <span id="sumDate"></span></div>
+    <div>⏰ <span id="sumTime"></span></div>
+    <div>🍽️ <span id="sumFood"></span></div>
+  </div>
+  <p style="color:#c94f7c; font-size:1.1em;">I can't wait to see you! 🌷✨</p>
+  <div class="footnote">(normal guys send texts, i made a website. i'm not like other guys xx)</div>
+</div>
+
+<div id="confetti-container"></div>
+
+<script>
+  // ---- Screen navigation ----
+  function goTo(id) {
+    document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    document.getElementById('noBtn').style.display = (id === 'screen1') ? 'block' : 'none';
+  }
+
+  // ---- Dodging NO button ----
+  const noBtn = document.getElementById('noBtn');
+  function placeNoButtonRandomly() {
+    const margin = 60;
+    const x = Math.random() * (window.innerWidth - margin * 2) + margin - noBtn.offsetWidth/2;
+    const y = Math.random() * (window.innerHeight - margin * 2) + margin - noBtn.offsetHeight/2;
+    noBtn.style.left = Math.max(10, x) + 'px';
+    noBtn.style.top = Math.max(10, y) + 'px';
+  }
+  noBtn.addEventListener('mouseenter', placeNoButtonRandomly);
+  noBtn.addEventListener('click', (e) => { e.preventDefault(); placeNoButtonRandomly(); });
+  // touch support
+  noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); placeNoButtonRandomly(); });
+  window.addEventListener('resize', () => {
+    if (document.getElementById('screen1').classList.contains('active')) placeNoButtonRandomly();
+  });
+  window.addEventListener('load', placeNoButtonRandomly);
+
+  // ---- Calendar ----
+  const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  let calDate = new Date();
+  let selectedDay = null;
+  let selectedTime = null;
+
+  function renderCalendar() {
+    const grid = document.getElementById('calendarGrid');
+    grid.innerHTML = '';
+    document.getElementById('monthLabel').textContent = monthNames[calDate.getMonth()] + ' ' + calDate.getFullYear();
+
+    ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(d => {
+      const el = document.createElement('div');
+      el.className = 'dow';
+      el.textContent = d;
+      grid.appendChild(el);
+    });
+
+    const firstDay = new Date(calDate.getFullYear(), calDate.getMonth(), 1).getDay();
+    const daysInMonth = new Date(calDate.getFullYear(), calDate.getMonth() + 1, 0).getDate();
+    const today = new Date();
+    today.setHours(0,0,0,0);
+
+    for (let i = 0; i < firstDay; i++) {
+      const empty = document.createElement('div');
+      empty.className = 'day empty';
+      grid.appendChild(empty);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const el = document.createElement('div');
+      el.className = 'day';
+      el.textContent = d;
+      const thisDate = new Date(calDate.getFullYear(), calDate.getMonth(), d);
+      if (thisDate < today) {
+        el.style.color = '#ccc';
+        el.style.cursor = 'default';
+      } else {
+        el.onclick = () => {
+          document.querySelectorAll('.day').forEach(x => x.classList.remove('selected'));
+          el.classList.add('selected');
+          selectedDay = new Date(calDate.getFullYear(), calDate.getMonth(), d);
+        };
+      }
+      grid.appendChild(el);
+    }
+  }
+
+  function changeMonth(offset) {
+    calDate.setMonth(calDate.getMonth() + offset);
+    renderCalendar();
+  }
+
+  const times = ["12:00 PM","1:00 PM","2:00 PM","3:00 PM","4:00 PM","5:00 PM","6:00 PM","6:30 PM","7:00 PM","7:30 PM","8:00 PM","8:30 PM"];
+  function renderTimes() {
+    const grid = document.getElementById('timeGrid');
+    grid.innerHTML = '';
+    times.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'time-slot';
+      el.textContent = t;
+      el.onclick = () => {
+        document.querySelectorAll('.time-slot').forEach(x => x.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedTime = t;
+      };
+      grid.appendChild(el);
+    });
+  }
+
+  renderCalendar();
+  renderTimes();
+
+  function confirmDate() {
+    if (!selectedDay || !selectedTime) {
+      alert('Please pick a day and a time first! 🌸');
+      return;
+    }
+    goTo('screen3');
+  }
+
+  // ---- Food selection ----
+  let selectedFood = null;
+  document.querySelectorAll('.food-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      document.querySelectorAll('.food-option').forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      selectedFood = opt.dataset.food;
+      const nextBtn = document.getElementById('nextBtn');
+      nextBtn.style.opacity = 1;
+      nextBtn.style.pointerEvents = 'auto';
+    });
+  });
+
+  function goToSummary() {
+    const options = { weekday: 'long', month: 'long', day: 'numeric' };
+    document.getElementById('sumDate').textContent = selectedDay.toLocaleDateString('en-US', options);
+    document.getElementById('sumTime').textContent = selectedTime;
+    document.getElementById('sumFood').textContent = selectedFood;
+    goTo('screen4');
+    launchConfetti();
+  }
+
+  // ---- Confetti ----
+  function launchConfetti() {
+    const container = document.getElementById('confetti-container');
+    const colors = ['#c94f7c','#f7b8cf','#ffd6e6','#e8a4c0','#fff0f5'];
+    for (let i = 0; i < 60; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      const size = Math.random() * 8 + 5;
+      piece.style.width = size + 'px';
+      piece.style.height = size * 0.4 + 'px';
+      piece.style.left = Math.random() * 100 + 'vw';
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.animationDuration = (Math.random() * 2 + 2.5) + 's';
+      piece.style.animationDelay = (Math.random() * 0.5) + 's';
+      container.appendChild(piece);
+      setTimeout(() => piece.remove(), 6000);
+    }
+  }
+</script>
+
+</body>
+</html>
